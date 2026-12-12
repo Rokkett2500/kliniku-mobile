@@ -53,8 +53,8 @@ class _RecaptchaChallengeState extends State<RecaptchaChallenge> {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Verifikasi reCAPTCHA KLINIKU</title>
   <style>
-    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #FFF7FA; font-family: sans-serif; }
-    .box { text-align: center; padding: 24px; }
+    body { margin: 0; min-height: 100vh; background: #FFF7FA; font-family: sans-serif; overflow-y: auto; }
+    .box { text-align: center; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; }
     .title { color: #6D314F; font-weight: 800; font-size: 16px; margin-bottom: 14px; }
     .hint { color: #7E7379; font-size: 12px; margin-top: 12px; }
   </style>
@@ -89,7 +89,7 @@ class _RecaptchaChallengeState extends State<RecaptchaChallenge> {
     if (controller != null) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: SizedBox(height: 420, child: WebViewWidget(controller: controller)),
+        child: SizedBox(height: 480, child: WebViewWidget(controller: controller)),
       );
     }
 

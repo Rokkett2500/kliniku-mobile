@@ -12,10 +12,16 @@ class RecaptchaBox extends StatefulWidget {
   final ValueChanged<String> onToken;
   final String siteKey;
 
+  /// Tinggi area tampilan widget. Saat tantangan gambar reCAPTCHA terbuka,
+  /// iframe membesar (±500 px) sehingga area harus cukup tinggi agar tombol
+  /// verifikasi tidak terpotong.
+  final double height;
+
   const RecaptchaBox({
     super.key,
     required this.onToken,
     this.siteKey = kRecaptchaSiteKey,
+    this.height = 78,
   });
 
   @override
@@ -41,8 +47,8 @@ class _RecaptchaBoxState extends State<RecaptchaBox> {
 
     _container = html.DivElement()
       ..id = _containerId
-      ..style.width = '304px'
-      ..style.height = '78px';
+      ..style.width = '100%'
+      ..style.height = '${widget.height}px';
 
     try {
       ui_web.platformViewRegistry.registerViewFactory(_viewType, (int viewId) => _container);
@@ -81,6 +87,8 @@ class _RecaptchaBoxState extends State<RecaptchaBox> {
     if (!widget) {
       widget = document.createElement('div');
       widget.className = 'g-recaptcha';
+      widget.style.margin = '0 auto';
+      widget.style.width = '304px';
       container.appendChild(widget);
     }
     if (widget.dataset.rendered === '1') return;
@@ -121,8 +129,8 @@ class _RecaptchaBoxState extends State<RecaptchaBox> {
       children: <Widget>[
         Center(
           child: SizedBox(
-            width: 304,
-            height: 78,
+            width: double.infinity,
+            height: widget.height,
             child: HtmlElementView(viewType: _viewType),
           ),
         ),

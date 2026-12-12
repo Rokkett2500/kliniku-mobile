@@ -8,8 +8,14 @@ import 'recaptcha_config.dart';
 class RecaptchaBox extends StatelessWidget {
   final ValueChanged<String> onToken;
   final String siteKey;
+  final double height;
 
-  const RecaptchaBox({super.key, required this.onToken, this.siteKey = kRecaptchaSiteKey});
+  const RecaptchaBox({
+    super.key,
+    required this.onToken,
+    this.siteKey = kRecaptchaSiteKey,
+    this.height = 78,
+  });
 
   @override
   Widget build(BuildContext context) {

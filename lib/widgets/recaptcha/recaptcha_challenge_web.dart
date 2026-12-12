@@ -10,6 +10,8 @@ class RecaptchaChallenge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RecaptchaBox(onToken: onToken);
+    // Area lebar & tinggi agar iframe tantangan reCAPTCHA (±400x580) beserta
+    // tombol verifikasinya tidak terpotong saat terbuka.
+    return RecaptchaBox(onToken: onToken, height: 640);
   }
 }
