@@ -1,16 +1,33 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const MainApp());
+import 'app_scope.dart';
+import 'screens/home_shell.dart';
+import 'screens/login_screen.dart';
+import 'state/app_session.dart';
+import 'theme.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final AppSession session = AppSession();
+  await session.restore();
+  runApp(KlinikuApp(session: session));
 }
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+class KlinikuApp extends StatelessWidget {
+  const KlinikuApp({super.key, required this.session});
+
+  final AppSession session;
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('Hello World!'))),
+    return AppScope(
+      session: session,
+      child: MaterialApp(
+        title: 'KLINIKU Mobile',
+        debugShowCheckedModeBanner: false,
+        theme: buildKlinikuTheme(),
+        home: session.isLoggedIn ? const HomeShell() : const LoginScreen(),
+      ),
     );
   }
 }

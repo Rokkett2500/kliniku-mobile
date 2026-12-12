@@ -1,15 +1,15 @@
 name: kliniku_flutter
-description: "A new Flutter project."
+description: "KLINIKU Mobile - Aplikasi Reservasi & Antrean Klinik berbasis Flutter."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.14.2
 
+# Aplikasi ini sengaja hanya memakai Flutter SDK (tanpa package pihak ketiga).
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
 
 dev_dependencies:
   flutter_test:
@@ -18,3 +18,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/logo-kliniku.png

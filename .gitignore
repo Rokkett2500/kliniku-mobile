@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Stuff
+SOFTWARE REQUIREMENTS SPECIFICATION (SRS) KLINIKU for APMOB.pdf
+reference/
