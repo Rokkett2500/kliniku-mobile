@@ -8,8 +8,8 @@ import '../services/otp_generator.dart';
 import '../services/otp_mailer.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import '../widgets/recaptcha/recaptcha_box.dart';
 import 'otp_screen.dart';
+import 'recaptcha_screen.dart';
 
 /// Langkah 1 reset kata sandi: verifikasi identitas (NIK + email + reCAPTCHA),
 /// lalu OTP dibuat di aplikasi dan dikirim ke email pengguna.
@@ -27,7 +27,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _submitting = false;
   String _error = '';
   String _recaptchaToken = '';
-  int _recaptchaEpoch = 0;
 
   @override
   void dispose() {
@@ -49,9 +48,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() => _error = 'Alamat email terdaftar wajib diisi dengan benar.');
       return;
     }
-    if (_recaptchaToken.isEmpty) {
-      setState(() => _error = 'Silakan centang verifikasi "Saya bukan robot" (reCAPTCHA) terlebih dahulu.');
-      return;
+    // Arahkan ke halaman verifikasi reCAPTCHA bila token belum ada.
+    String recaptchaToken = _recaptchaToken;
+    if (recaptchaToken.isEmpty) {
+      final String? obtained = await Navigator.of(context).push<String>(
+        MaterialPageRoute<String>(builder: (_) => const RecaptchaScreen()),
+      );
+      if (!mounted || obtained == null || obtained.isEmpty) return;
+      recaptchaToken = obtained;
+      _recaptchaToken = recaptchaToken;
     }
 
     setState(() {
@@ -65,7 +70,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       final Map<String, dynamic> payload = await session.api.forgotPassword(
         nik: nik,
         email: email,
-        recaptchaToken: _recaptchaToken,
+        recaptchaToken: recaptchaToken,
         otpCode: otpCode,
       );
       if (!mounted) return;
@@ -110,14 +115,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() {
         _error = error.message;
         _recaptchaToken = '';
-        _recaptchaEpoch++;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _error = 'Terjadi kesalahan: $error';
         _recaptchaToken = '';
-        _recaptchaEpoch++;
       });
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -185,11 +188,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           keyboardType: TextInputType.emailAddress,
                           decoration: const InputDecoration(hintText: 'Email yang terdaftar pada akun'),
                           style: const TextStyle(fontSize: 13.5),
-                        ),
-                        const SizedBox(height: 16),
-                        RecaptchaBox(
-                          key: ValueKey<int>(_recaptchaEpoch),
-                          onToken: (String token) => setState(() => _recaptchaToken = token),
                         ),
                         const SizedBox(height: 18),
                         PrimaryButton(

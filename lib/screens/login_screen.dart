@@ -8,10 +8,10 @@ import '../services/otp_generator.dart';
 import '../services/otp_mailer.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import '../widgets/recaptcha/recaptcha_box.dart';
 import 'forgot_password_screen.dart';
 import 'home_shell.dart';
 import 'otp_screen.dart';
+import 'recaptcha_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -29,7 +29,6 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _submitting = false;
   String _error = '';
   String _recaptchaToken = '';
-  int _recaptchaEpoch = 0;
 
   @override
   void dispose() {
@@ -66,9 +65,15 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _error = 'NIK harus terdiri dari 16 digit angka.');
       return;
     }
-    if (_recaptchaToken.isEmpty) {
-      setState(() => _error = 'Silakan centang verifikasi "Saya bukan robot" (reCAPTCHA) terlebih dahulu.');
-      return;
+    // Arahkan ke halaman verifikasi reCAPTCHA bila token belum ada.
+    String recaptchaToken = _recaptchaToken;
+    if (recaptchaToken.isEmpty) {
+      final String? obtained = await Navigator.of(context).push<String>(
+        MaterialPageRoute<String>(builder: (_) => const RecaptchaScreen()),
+      );
+      if (!mounted || obtained == null || obtained.isEmpty) return;
+      recaptchaToken = obtained;
+      _recaptchaToken = recaptchaToken;
     }
 
     setState(() {
@@ -82,7 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final Map<String, dynamic> payload = await session.api.login(
         nik: nik,
         password: password,
-        recaptchaToken: _recaptchaToken,
+        recaptchaToken: recaptchaToken,
         otpCode: otpCode,
       );
       if (!mounted) return;
@@ -152,7 +157,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ? '${error.message} (terlalu banyak percobaan - tunggu ±1 menit lalu coba lagi)'
             : error.message;
         _recaptchaToken = '';
-        _recaptchaEpoch++;
       });
     } catch (error) {
       if (!mounted) return;
@@ -164,7 +168,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 'kode OTP ke email Anda - periksa email terlebih dahulu sebelum mencoba lagi.'
             : 'Terjadi kesalahan: $error';
         _recaptchaToken = '';
-        _recaptchaEpoch++;
       });
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -277,11 +280,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                           style: const TextStyle(fontSize: 13.5),
-                        ),
-                        const SizedBox(height: 16),
-                        RecaptchaBox(
-                          key: ValueKey<int>(_recaptchaEpoch),
-                          onToken: (String token) => setState(() => _recaptchaToken = token),
                         ),
                         const SizedBox(height: 18),
                         PrimaryButton(

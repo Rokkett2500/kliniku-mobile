@@ -4,9 +4,7 @@ import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/material.dart';
 
-import '../../theme.dart';
-
-const String kRecaptchaSiteKey = '6LfEiisuAAAAAM1dgo05Kv4IqPwYUF5NTWbDUN9V';
+import 'recaptcha_config.dart';
 
 /// Menampilkan widget reCAPTCHA v2 "Saya bukan robot" bawaan Google.
 /// Token dibaca dari textarea tersembunyi yang diisi widget tersebut.
@@ -14,7 +12,11 @@ class RecaptchaBox extends StatefulWidget {
   final ValueChanged<String> onToken;
   final String siteKey;
 
-  const RecaptchaBox({super.key, required this.onToken, this.siteKey = kRecaptchaSiteKey});
+  const RecaptchaBox({
+    super.key,
+    required this.onToken,
+    this.siteKey = kRecaptchaSiteKey,
+  });
 
   @override
   State<RecaptchaBox> createState() => _RecaptchaBoxState();
@@ -28,6 +30,7 @@ class _RecaptchaBoxState extends State<RecaptchaBox> {
   late final html.DivElement _container;
   Timer? _pollTimer;
   String _lastToken = '';
+  bool _loadError = false;
 
   @override
   void initState() {
@@ -58,6 +61,9 @@ class _RecaptchaBoxState extends State<RecaptchaBox> {
         ..src = 'https://www.google.com/recaptcha/api.js?render=explicit'
         ..async = true
         ..defer = true;
+      script.onError.listen((_) {
+        if (mounted) setState(() => _loadError = true);
+      });
       html.document.head?.append(script);
     }
 
@@ -79,7 +85,7 @@ class _RecaptchaBoxState extends State<RecaptchaBox> {
     }
     if (widget.dataset.rendered === '1') return;
     try {
-      window.grecaptcha.render(widget, { sitekey: '${widget.siteKey}' });
+      window.klinikuRecaptchaWidgetId = window.grecaptcha.render(widget, { sitekey: '${widget.siteKey}' });
       widget.dataset.rendered = '1';
     } catch (e) {
       setTimeout(tryRender, 500);
@@ -95,10 +101,10 @@ class _RecaptchaBoxState extends State<RecaptchaBox> {
     final html.TextAreaElement? element =
         html.document.querySelector('textarea#g-recaptcha-response') as html.TextAreaElement?;
     final String token = element?.value ?? '';
-    if (token.isNotEmpty && token != _lastToken) {
-      _lastToken = token;
-      widget.onToken(token);
-    }
+    if (token == _lastToken) return;
+    _lastToken = token;
+    // Token kosong = widget kedaluwarsa / error: bersihkan token di pemanggil.
+    widget.onToken(token);
   }
 
   @override
@@ -110,32 +116,26 @@ class _RecaptchaBoxState extends State<RecaptchaBox> {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SizedBox(
-        width: 304,
-        height: 78,
-        child: HtmlElementView(viewType: _viewType),
-      ),
-    );
-  }
-}
-
-/// Kotak informasi bila reCAPTCHA tidak dapat dimuat.
-class RecaptchaUnavailableNotice extends StatelessWidget {
-  const RecaptchaUnavailableNotice({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: KColors.inputFill,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: const Text(
-        'Widget reCAPTCHA akan tampil di sini saat aplikasi dijalankan di browser (Edge/Chrome).',
-        style: TextStyle(fontSize: 12, color: KColors.primary, height: 1.4),
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Center(
+          child: SizedBox(
+            width: 304,
+            height: 78,
+            child: HtmlElementView(viewType: _viewType),
+          ),
+        ),
+        if (_loadError)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text(
+              'Gagal memuat widget reCAPTCHA. Periksa koneksi internet Anda.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11.5, color: Color(0xFFDC2626)),
+            ),
+          ),
+      ],
     );
   }
 }

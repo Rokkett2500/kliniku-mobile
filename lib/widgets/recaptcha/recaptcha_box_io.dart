@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
-
-const String kRecaptchaSiteKey = '6LfEiisuAAAAAM1dgo05Kv4IqPwYUF5NTWbDUN9V';
+import 'recaptcha_config.dart';
 
 /// Fallback non-web: reCAPTCHA tidak dapat dirender tanpa browser,
 /// sehingga pengguna dapat menempelkan token secara manual (untuk pengujian).

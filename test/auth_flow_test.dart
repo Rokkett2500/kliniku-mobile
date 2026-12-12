@@ -6,6 +6,7 @@ import 'package:kliniku_flutter/api/kliniku_api.dart';
 import 'package:kliniku_flutter/app_scope.dart';
 import 'package:kliniku_flutter/screens/login_screen.dart';
 import 'package:kliniku_flutter/screens/otp_screen.dart';
+import 'package:kliniku_flutter/screens/recaptcha_screen.dart';
 import 'package:kliniku_flutter/services/otp_mailer.dart';
 import 'package:kliniku_flutter/state/app_session.dart';
 import 'package:kliniku_flutter/theme.dart';
@@ -70,8 +71,14 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), '1234567890123456');
     await tester.enterText(find.byType(TextField).at(1), 'password123');
-    await tester.enterText(find.byType(TextField).at(2), 'dummy-recaptcha-token');
     await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    // Halaman redirect verifikasi reCAPTCHA (fallback native: input token manual).
+    expect(find.byType(RecaptchaScreen), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'dummy-recaptcha-token');
+    await tester.pump();
+    await tester.tap(find.text('Lanjutkan'));
     await tester.pumpAndSettle();
 
     expect(find.byType(OtpScreen), findsOneWidget);

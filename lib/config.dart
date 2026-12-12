@@ -31,6 +31,13 @@ class AppConfig {
   /// URL relay HTTP untuk mengirim email dari web (mis. tool/mail_relay.dart).
   static const String emailRelayUrl = String.fromEnvironment('EMAIL_RELAY_URL');
 
+  /// Origin halaman WebView reCAPTCHA. Disamakan dengan domain frontend KLINIKU
+  /// yang terdaftar pada site key reCAPTCHA.
+  static const String recaptchaBaseUrl = String.fromEnvironment(
+    'RECAPTCHA_BASE_URL',
+    defaultValue: 'https://kliniku-lobotomy.vercel.app',
+  );
+
   static bool get hasSmtpConfig =>
       smtpHost.isNotEmpty &&
       smtpUsername.isNotEmpty &&
