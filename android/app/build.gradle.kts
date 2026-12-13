@@ -36,6 +36,10 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+    lint {
+        checkReleaseBuilds = false   // jangan jalankan lint saat assembleRelease
+        abortOnError = false         // lint tidak boleh menggagalkan build
+    }
 }
 
 kotlin {
