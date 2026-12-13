@@ -38,14 +38,18 @@ class SavedLoginLocation {
 
 /// State sesi global: token JWT, profil user, dan lokasi login terakhir.
 class AppSession extends ChangeNotifier {
-  AppSession({LocalStore? store, KlinikuApi? api, OtpMailer? mailer})
+  AppSession({LocalStore? store, KlinikuApi? api, OtpMailer? mailer, Future<LocationResult> Function()? locationProvider})
       : _store = store ?? LocalStore(),
         api = api ?? KlinikuApi(),
-        mailer = mailer ?? createOtpMailer();
+        mailer = mailer ?? createOtpMailer(),
+        locationProvider = locationProvider ?? determinePosition;
 
   final LocalStore _store;
   final KlinikuApi api;
   final OtpMailer mailer;
+
+  /// Sumber koordinat GPS (dapat diganti pada pengujian).
+  final Future<LocationResult> Function() locationProvider;
 
   String? _token;
   Map<String, dynamic>? _user;
@@ -125,7 +129,7 @@ class AppSession extends ChangeNotifier {
   /// Ambil koordinat GPS lalu simpan permanen ke penyimpanan internal.
   /// Jika izin ditolak / GPS mati, status fallback tetap disimpan (tanpa crash).
   Future<SavedLoginLocation> captureAndSaveLocation() async {
-    final LocationResult result = await determinePosition();
+    final LocationResult result = await locationProvider();
     await _store.setString(
       StoreKeys.loginLatitude,
       result.latitude == null ? '' : result.latitude.toString(),

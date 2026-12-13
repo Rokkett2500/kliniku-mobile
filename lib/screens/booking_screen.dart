@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../api/api_exception.dart';
 import '../app_scope.dart';
 import '../formatters.dart';
 import '../models.dart';
+import '../services/otp_mailer.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/qr/qr_view.dart';
@@ -50,6 +53,13 @@ class _BookingScreenState extends State<BookingScreen> {
   String _formError = '';
 
   Map<String, dynamic> _bookingResult = <String, dynamic>{};
+
+  // Status pengiriman email e-tiket (booking tetap sukses walau email gagal).
+  _EmailStatus _emailStatus = _EmailStatus.none;
+  String _emailError = '';
+  String _emailTo = '';
+  String _emailSubject = '';
+  String _emailHtml = '';
 
   bool get _isReschedule => widget.rescheduleId != null;
 
@@ -272,6 +282,7 @@ class _BookingScreenState extends State<BookingScreen> {
         _bookingResult = responseData(payload);
         _step = 3;
       });
+      _prepareAndSendEmailNotification();
     } on ApiException catch (error) {
       if (!mounted) return;
       final String message = error.message;
@@ -292,6 +303,46 @@ class _BookingScreenState extends State<BookingScreen> {
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  void _prepareAndSendEmailNotification() {
+    final Map<String, dynamic> notification = asMap(_bookingResult['email_notification']);
+    _emailTo = asString(notification['to']);
+    _emailSubject = asString(notification['subject'], 'Konfirmasi E-Tiket Janji Temu KLINIKU');
+    _emailHtml = asString(notification['html']);
+    if (_emailHtml.isEmpty) {
+      setState(() => _emailStatus = _EmailStatus.none);
+      return;
+    }
+    unawaited(_sendBookingEmail());
+  }
+
+  /// Kirim email e-tiket lewat layanan SMTP. Kegagalan tidak membatalkan booking.
+  Future<void> _sendBookingEmail() async {
+    if (_emailHtml.isEmpty) return;
+    setState(() {
+      _emailStatus = _EmailStatus.sending;
+      _emailError = '';
+    });
+    try {
+      await AppScope.read(context).mailer.sendEmail(
+            EmailMessage(to: _emailTo, subject: _emailSubject, body: _emailHtml),
+          );
+      if (!mounted) return;
+      setState(() => _emailStatus = _EmailStatus.sent);
+    } on OtpMailException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _emailStatus = _EmailStatus.failed;
+        _emailError = error.message;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _emailStatus = _EmailStatus.failed;
+        _emailError = 'Gagal mengirim email: $error';
+      });
     }
   }
 
@@ -837,6 +888,7 @@ class _BookingScreenState extends State<BookingScreen> {
           ),
         ),
         const SizedBox(height: 14),
+        _buildEmailStatusCard(),
         PrimaryButton(
           label: 'Kembali ke Beranda',
           onPressed: () => Navigator.of(context).pop(true),
@@ -844,7 +896,105 @@ class _BookingScreenState extends State<BookingScreen> {
       ],
     );
   }
+
+  Widget _buildEmailStatusCard() {
+    switch (_emailStatus) {
+      case _EmailStatus.none:
+        return const SizedBox.shrink();
+      case _EmailStatus.sending:
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFF4E2EB)),
+          ),
+          child: const Row(
+            children: <Widget>[
+              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Mengirim email e-tiket...',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        );
+      case _EmailStatus.sent:
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: KColors.successBg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: KColors.successBorder),
+          ),
+          child: Row(
+            children: <Widget>[
+              const Icon(Icons.mark_email_read_outlined, size: 18, color: KColors.success),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Email e-tiket terkirim ke ${_emailTo.isEmpty ? 'email Anda' : _emailTo}.',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: KColors.success),
+                ),
+              ),
+            ],
+          ),
+        );
+      case _EmailStatus.failed:
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFEFEF),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFF87171)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const Row(
+                children: <Widget>[
+                  Icon(Icons.mark_email_unread_outlined, size: 18, color: KColors.danger),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Gagal kirim email e-tiket.',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: KColors.danger),
+                    ),
+                  ),
+                ],
+              ),
+              if (_emailError.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(
+                  _emailError,
+                  style: const TextStyle(fontSize: 11, color: Color(0xFF7F1D1D), height: 1.35),
+                ),
+              ],
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _sendBookingEmail,
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('Coba lagi'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: KColors.danger,
+                  side: const BorderSide(color: Color(0xFFF87171)),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ],
+          ),
+        );
+    }
+  }
 }
+
+enum _EmailStatus { none, sending, sent, failed }
 
 class _SummaryBox extends StatelessWidget {
   final String label;

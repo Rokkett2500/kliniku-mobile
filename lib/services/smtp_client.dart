@@ -45,6 +45,7 @@ class SmtpClient {
     required String to,
     required String subject,
     required String body,
+    bool isHtml = false,
   }) async {
     final Socket socket;
     try {
@@ -74,7 +75,7 @@ class SmtpClient {
       await connection.command('MAIL FROM:<${config.fromEmail}>', <int>[250]);
       await connection.command('RCPT TO:<$to>', <int>[250, 251]);
       await connection.command('DATA', <int>[354]);
-      connection.writeRaw(_buildMessage(config: config, to: to, subject: subject, body: body));
+      connection.writeRaw(_buildMessage(config: config, to: to, subject: subject, body: body, isHtml: isHtml));
       await connection.expect(<int>[250]);
       await connection.command('QUIT', <int>[221], tolerateErrors: true);
     } finally {
@@ -87,6 +88,7 @@ class SmtpClient {
     required String to,
     required String subject,
     required String body,
+    bool isHtml = false,
   }) {
     final String fromName = config.fromName.isEmpty ? 'KLINIKU' : config.fromName;
     final String encodedName = '=?UTF-8?B?${base64.encode(utf8.encode(fromName))}?=';
@@ -98,7 +100,7 @@ class SmtpClient {
         'Subject: $encodedSubject\r\n'
         'Date: ${_rfc2822Date(DateTime.now())}\r\n'
         'MIME-Version: 1.0\r\n'
-        'Content-Type: text/plain; charset="UTF-8"\r\n'
+        'Content-Type: ${isHtml ? 'text/html' : 'text/plain'}; charset="UTF-8"\r\n'
         'Content-Transfer-Encoding: base64\r\n'
         '\r\n'
         '$encodedBody\r\n'

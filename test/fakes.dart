@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:kliniku_flutter/api/api_client.dart';
+import 'package:kliniku_flutter/services/location_service.dart';
 import 'package:kliniku_flutter/services/otp_mailer.dart';
 import 'package:kliniku_flutter/storage/local_store.dart';
 
@@ -60,8 +61,9 @@ class FakeStore extends LocalStore {
 /// Layanan email OTP palsu: mencatat email yang "terkirim" tanpa jaringan.
 class FakeMailer implements OtpMailer {
   final List<OtpMail> sent = <OtpMail>[];
+  final List<EmailMessage> sentEmails = <EmailMessage>[];
 
-  /// Bila diisi, sendOtp akan melempar error ini.
+  /// Bila diisi, sendOtp/sendEmail akan melempar error ini.
   Object? error;
 
   @override
@@ -70,4 +72,19 @@ class FakeMailer implements OtpMailer {
     if (failure != null) throw failure;
     sent.add(mail);
   }
+
+  @override
+  Future<void> sendEmail(EmailMessage message) async {
+    final Object? failure = error;
+    if (failure != null) throw failure;
+    sentEmails.add(message);
+  }
 }
+
+/// Pengganti pengambilan GPS pada pengujian (tanpa platform channel).
+Future<LocationResult> fakeLocationProvider() async => LocationResult(
+      latitude: null,
+      longitude: null,
+      time: DateTime.now(),
+      status: 'Fallback uji',
+    );

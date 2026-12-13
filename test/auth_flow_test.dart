@@ -25,6 +25,7 @@ AppSession _session(FakeApiClient client, {FakeMailer? mailer, FakeStore? store}
     api: KlinikuApi(client: client),
     store: store ?? FakeStore(),
     mailer: mailer ?? FakeMailer(),
+    locationProvider: fakeLocationProvider,
   );
 }
 

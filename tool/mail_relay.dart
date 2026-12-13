@@ -3,6 +3,8 @@
 // Browser tidak dapat membuka koneksi SMTP langsung, sehingga aplikasi web
 // mengirim email lewat relay lokal ini bila EMAIL_RELAY_URL diatur.
 //
+// Menerima JSON: {"to": "...", "subject": "...", "html": "..."} atau "text".
+//
 // Jalankan dari root proyek (kredensial tidak disimpan di kode):
 //   PowerShell:
 //     $env:SMTP_USERNAME="akun@gmail.com"
@@ -80,7 +82,8 @@ Future<void> main() async {
         config: config,
         to: to,
         subject: '${body['subject'] ?? 'Kode OTP KLINIKU'}',
-        body: '${body['text'] ?? ''}',
+        body: '${body['html'] ?? body['text'] ?? ''}',
+        isHtml: body['html'] != null,
       );
 
       response.headers.contentType = ContentType.json;

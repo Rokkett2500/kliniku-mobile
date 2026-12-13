@@ -13,6 +13,16 @@ class SmtpOtpMailer implements OtpMailer {
 
   @override
   Future<void> sendOtp(OtpMail mail) async {
+    await sendEmail(EmailMessage(
+      to: mail.to,
+      subject: mail.subject,
+      body: mail.body,
+      isHtml: false,
+    ));
+  }
+
+  @override
+  Future<void> sendEmail(EmailMessage message) async {
     if (!AppConfig.hasSmtpConfig) {
       throw const OtpMailException(
         'Konfigurasi SMTP belum diisi. Jalankan aplikasi dengan --dart-define SMTP_HOST, '
@@ -31,12 +41,13 @@ class SmtpOtpMailer implements OtpMailer {
           fromName: AppConfig.smtpFromName,
           startTls: AppConfig.smtpStartTls,
         ),
-        to: mail.to,
-        subject: mail.subject,
-        body: mail.body,
+        to: message.to,
+        subject: message.subject,
+        body: message.body,
+        isHtml: message.isHtml,
       );
     } on SmtpException catch (error) {
-      throw OtpMailException('Gagal mengirim email OTP: ${error.message}');
+      throw OtpMailException('Gagal mengirim email: ${error.message}');
     }
   }
 }

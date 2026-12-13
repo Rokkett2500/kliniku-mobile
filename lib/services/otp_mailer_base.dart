@@ -43,7 +43,25 @@ class OtpMailException implements Exception {
   String toString() => message;
 }
 
+/// Email HTML/teks umum (mis. e-tiket booking yang dirender backend).
+class EmailMessage {
+  final String to;
+  final String subject;
+  final String body;
+  final bool isHtml;
+
+  const EmailMessage({
+    required this.to,
+    required this.subject,
+    required this.body,
+    this.isHtml = true,
+  });
+}
+
 abstract class OtpMailer {
   /// Mengirim email berisi kode OTP ke [OtpMail.to].
   Future<void> sendOtp(OtpMail mail);
+
+  /// Mengirim email umum (mis. e-tiket janji temu).
+  Future<void> sendEmail(EmailMessage message);
 }
