@@ -12,6 +12,9 @@ pluginManagement {
 
     repositories {
         google()
+        // Mirror Maven Central (menghindari rate limit 429 dari repo.maven.apache.org
+        // yang sering terjadi pada runner GitHub Actions).
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
         gradlePluginPortal()
     }
